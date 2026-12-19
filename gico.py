@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import argparse
 import json
 import os
 import pathlib
@@ -18,7 +19,7 @@ COMMIT_MESSAGE_EDITOR = os.environ.get(
     os.environ.get("EDITOR", "vim")
 )
 
-COMMIT_MESSAGE_TEMPORARY_FILE_NAME = ".commitmsg_deleteme"
+UPDATE_CACHE = False
 
 
 # ****************************************************************************
@@ -111,7 +112,9 @@ def select(options, prompt, option_shortcuts=None):
 
     if option_shortcuts is not None:
         if len(option_shortcuts) != len(options):
-            raise ValueError("Number of shortcuts must match number of options")
+            raise ValueError(
+                "Number of shortcuts must match number of options"
+            )
 
         shortcuts = {
             shortcut.lower(): index
@@ -239,10 +242,11 @@ class ModuleCache:
 def get_file_module(file_path, cache):
     path = pathlib.Path(file_path)
 
-    module = cache.get(path)
+    if not UPDATE_CACHE:
+        module = cache.get(path)
 
-    if module is not None:
-        return module
+        if module is not None:
+            return module
 
     options = list(path.parts)
 
@@ -322,15 +326,6 @@ def commit(files, modules, commit_type):
 
     message = edit_commit_message(prefix)
 
-    git("commit", "--file=-", capture_output=False) if False else None
-
-    git(
-        "commit",
-        "-F",
-        "-",
-        check=True
-    ) if False else None
-
     subprocess.run(
         ["git", "commit", "-F", "-"],
         input=message,
@@ -344,6 +339,22 @@ def commit(files, modules, commit_type):
 # ****************************************************************************
 
 def main():
+    global UPDATE_CACHE
+
+    parser = argparse.ArgumentParser(
+        description="Interactive Git commit generator"
+    )
+
+    parser.add_argument(
+        "--update-cache",
+        "-u",
+        action="store_true",
+        help="Force module selection and update the module cache"
+    )
+
+    args = parser.parse_args()
+    UPDATE_CACHE = args.update_cache
+
     root = get_git_root()
     os.chdir(root)
 
