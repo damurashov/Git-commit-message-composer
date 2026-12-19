@@ -259,18 +259,27 @@ def get_file_module(file_path, cache):
         module = "core"
 
     else:
-        options.append("CUSTOM")
+        print(f"\n{path}")
 
-        selected = select(options, str(path))
+        for index, option in enumerate(options):
+            print(f"  [{index}] {option}")
 
-        if selected == len(options) - 1:
-            while True:
-                module = input("Enter module name > ").strip()
+        while True:
+            value = input("> ").strip()
 
-                if module:
+            try:
+                selected = int(value)
+
+                if 0 <= selected < len(options):
+                    module = options[selected]
                     break
-        else:
-            module = options[selected]
+
+                print("Invalid selection.")
+
+            except ValueError:
+                if value:
+                    module = value
+                    break
 
     cache.save(path, module)
 
