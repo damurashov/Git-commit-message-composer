@@ -242,11 +242,10 @@ class ModuleCache:
 def get_file_module(file_path, cache):
     path = pathlib.Path(file_path)
 
-    if not UPDATE_CACHE:
-        module = cache.get(path)
+    cached_module = cache.get(path)
 
-        if module is not None:
-            return module
+    if not UPDATE_CACHE and cached_module is not None:
+        return cached_module
 
     options = list(path.parts)
 
@@ -261,7 +260,10 @@ def get_file_module(file_path, cache):
     else:
         print(f"\n{path}")
 
-        for index, option in enumerate(options):
+        if cached_module is not None:
+            print(f"  [0] {cached_module} (cached)")
+
+        for index, option in enumerate(options, start=1):
             print(f"  [{index}] {option}")
 
         while True:
@@ -270,8 +272,12 @@ def get_file_module(file_path, cache):
             try:
                 selected = int(value)
 
-                if 0 <= selected < len(options):
-                    module = options[selected]
+                if selected == 0 and cached_module is not None:
+                    module = cached_module
+                    break
+
+                if 1 <= selected <= len(options):
+                    module = options[selected - 1]
                     break
 
                 print("Invalid selection.")
